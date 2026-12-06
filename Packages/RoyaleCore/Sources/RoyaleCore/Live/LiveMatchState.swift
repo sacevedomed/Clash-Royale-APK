@@ -1,7 +1,7 @@
 import Foundation
 
 /// Zona de la pantalla en coordenadas normalizadas (0...1), origen arriba a la izquierda.
-public struct NormalizedRect: Codable, Sendable, Hashable {
+public struct ScreenRegion: Codable, Sendable, Hashable {
     public var x: Double
     public var y: Double
     public var width: Double
@@ -17,9 +17,9 @@ public struct NormalizedRect: Codable, Sendable, Hashable {
 /// primera aproximación y hay que calibrarlas con capturas reales.
 public struct RecognitionConfig: Codable, Sendable, Hashable {
     /// Zona del reloj de la partida (arriba a la derecha).
-    public var timerRegion = NormalizedRect(x: 0.72, y: 0.0, width: 0.28, height: 0.09)
+    public var timerRegion = ScreenRegion(x: 0.72, y: 0.0, width: 0.28, height: 0.09)
     /// Zona donde se busca la carta que juega el rival.
-    public var opponentCardRegion = NormalizedRect(x: 0.0, y: 0.08, width: 1.0, height: 0.42)
+    public var opponentCardRegion = ScreenRegion(x: 0.0, y: 0.08, width: 1.0, height: 0.42)
     /// Distancia máxima (Vision feature print) para aceptar una carta.
     public var matchThreshold: Double = 0.55
     /// Si está activo, la extensión guarda capturas para calibrar.

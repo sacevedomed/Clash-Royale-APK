@@ -120,7 +120,7 @@ final class FrameAnalyzer {
 
     // MARK: - Utilidades
 
-    private func crop(_ image: CGImage, to r: NormalizedRect) -> CGImage? {
+    private func crop(_ image: CGImage, to r: ScreenRegion) -> CGImage? {
         let w = Double(image.width), h = Double(image.height)
         let rect = CGRect(x: r.x * w, y: r.y * h, width: r.width * w, height: r.height * h).integral
         return image.cropping(to: rect)
