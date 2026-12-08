@@ -1,11 +1,10 @@
-# Xcode
-*.xcodeproj/
+.gradle/
 build/
-build-device/
-DerivedData/
-.build/
-.swiftpm/
-xcuserdata/
-*.ipa
-Payload/
+local.properties
+.idea/
+*.iml
 .DS_Store
+*.jks
+*.keystore
+captures/
+.kotlin/

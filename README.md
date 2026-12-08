@@ -1,68 +1,54 @@
-# Royale Coach
+# Royale Coach (Android)
 
-App de iPhone que te ayuda a mejorar en Clash Royale **antes, durante y después** de cada partida.
-Lee datos de la API oficial de Clash Royale y, si lo activas, analiza la imagen de tu pantalla mientras juegas.
-No modifica el juego ni toca la pantalla por ti.
+App para Android que te ayuda a mejorar en Clash Royale **antes, durante y después** de cada partida.
+Hecha y probada para Galaxy Tab S10 Lite (Android 16, One UI 8.5). Funciona desde Android 11.
 
-> Primero iOS. La versión Android (con burbuja flotante) vendrá después y reutilizará la misma lógica.
+No modifica el juego ni toca la pantalla por ti: lee datos de la API oficial de Clash Royale y,
+si lo activas, la imagen de tu pantalla.
 
 ## Qué hace
 
 | Momento | Qué ves | De dónde sale |
 |---|---|---|
-| **Antes** | Tu mazo, elixir medio, arquetipo, puntuación, qué le falta (defensa aérea, hechizos...), plan de juego y qué cartas mejorar primero | API oficial (`/players`) |
-| **Durante** | Elixir estimado del rival, cartas que ya jugó, su mano probable, la próxima carta y consejos en la **Dynamic Island** | Grabación de pantalla (ReplayKit) + Vision |
-| **Después** | % de victorias, cartas que más te ganan, contra qué tipo de mazo pierdes, y cómo jugarle a cada rival | API oficial (`/battlelog`) |
+| **Antes** | Tu mazo, elixir medio, tipo de mazo, puntuación, qué le falta (defensa aérea, hechizos...), plan de juego y qué cartas mejorar primero | API oficial |
+| **Durante** | **Burbuja flotante encima del juego** con el elixir estimado del rival, su mano probable, la siguiente carta y consejos | Lectura del reloj en pantalla + las cartas que marcas en la burbuja |
+| **Después** | % de victorias, cartas que más te ganan, contra qué tipo de mazo pierdes y cómo jugarle a cada rival | API oficial (historial de batallas) |
 
-También hay un **modo manual**: tocas las cartas que juega el rival y la app calcula su elixir y su mano. Sirve para practicar y como respaldo.
+## Instalar en la tablet
 
-## Estructura
+1. En la tablet abre **github.com/sacevedomed/Clash-Royale-APK/releases**.
+2. Descarga **RoyaleCoach.apk** de la versión más reciente.
+3. Ábrelo. Android te pedirá permitir instalar apps desde el navegador: actívalo y vuelve.
+4. Toca **Instalar**. Si aparece Play Protect, elige **Instalar de todas formas**
+   (avisa porque la app no viene de la Play Store).
 
-```
-Packages/RoyaleCore/      Lógica pura (API, análisis de mazos, historial, rastreador del rival) + pruebas
-App/                      App de iPhone (SwiftUI): pestañas Antes / Durante / Después / Ajustes
-BroadcastExtension/       Extensión que recibe la pantalla mientras juegas y la analiza
-LiveActivityWidget/       Lo que se ve en la Dynamic Island y en la pantalla bloqueada
-Shared/                   Código compartido entre la app y las extensiones
-project.yml               Definición del proyecto de Xcode (XcodeGen)
-.github/workflows/ios.yml Compila y prueba todo en una Mac de GitHub en cada cambio
-```
-
-## Paso 1: API key (una sola vez)
+## Configurar (una sola vez)
 
 1. Entra a <https://developer.clashroyale.com> → **My Account** → **Create New Key**.
-2. Nombre: `royale-coach`. En **IP addresses** escribe: `45.79.218.79`
-   (es el proxy de RoyaleAPI; así la key funciona aunque tu teléfono cambie de red).
-3. Copia la key y pégala en la app, en **Ajustes**. Se guarda cifrada en tu iPhone.
+   En **IP addresses** escribe `45.79.218.79` (es el proxy de RoyaleAPI; así funciona aunque cambies de wifi).
+2. Abre la app → **Ajustes** → pega la key → **Guardar y cargar mi perfil**.
+3. Pestaña **Durante** → da los permisos de **mostrar sobre otras apps** y **notificaciones**.
 
-## Paso 2: Compilar e instalar en tu iPhone
+## Jugar con la burbuja
 
-Cada cambio se compila automáticamente en GitHub (pestaña **Actions**). Para instalarla en un iPhone real,
-Apple exige firmarla. Tienes dos opciones:
-
-**A. Con una Mac (gratis):**
-1. Instala Xcode desde la App Store y luego, en Terminal: `brew install xcodegen`.
-2. En la carpeta del proyecto: `xcodegen generate` y abre `RoyaleCoach.xcodeproj`.
-3. En Xcode → *Settings → Accounts* agrega tu Apple ID.
-4. En cada uno de los 3 targets → *Signing & Capabilities* → elige tu *Team*. Si Xcode se queja del
-   bundle id o del App Group, cambia `com.royalecoach` por algo tuyo (ej. `com.tunombre.royalecoach`)
-   en `project.yml` y en `SharedStore.swift` / `MatchActivityAttributes.swift`.
-5. Conecta el iPhone por cable y dale a ▶︎. Con Apple ID gratis la app dura 7 días.
-
-**B. Sin Mac (cuenta Apple Developer, 99 USD/año):** se configura GitHub Actions para firmar y subir a
-TestFlight. Requiere crear certificados en tu cuenta de Apple; está pendiente.
-
-## Paso 3: Usarla durante la partida
-
-1. En la pestaña **Durante**, toca **Mostrar en Dynamic Island**.
-2. Toca el botón de grabación, elige **Royale Coach** → **Iniciar transmisión**.
-3. Abre Clash Royale y juega.
+- **Iniciar con lectura de pantalla**: Android pregunta qué compartir; elige la pantalla completa o solo Clash Royale.
+  La app lee el reloj de la partida y calcula el elixir del rival en tiempo real.
+- **Solo burbuja**: sin captura de pantalla; el reloj empieza cuando tocas «Nueva».
+- En la burbuja: «+ Carta» cuando el rival juega algo nuevo, toca una carta de la lista si la repite,
+  «Deshacer» si te equivocas, «Nueva» al empezar otra partida, «—» para minimizarla.
 
 ### Estado del reconocimiento automático
-- ✅ Lectura del reloj de la partida (OCR) → elixir estimado del rival y fases de doble/triple elixir.
-- 🟡 Detección automática de las cartas del rival: el código está listo, pero **hay que calibrar las zonas
-  de la pantalla con capturas reales** de tu iPhone. Viene apagada. La extensión guarda capturas en
-  **Durante → Calibración** para hacerlo.
+- ✅ Lectura del reloj de la partida (ML Kit, sin internet).
+- 🟡 Detección automática de las cartas del rival: pendiente. Hace falta calibrarla con capturas reales
+  de tu tablet (Durante → Calibración → Compartir). Mientras tanto las cartas se marcan en la burbuja.
+
+## Proyecto
+
+```
+core/   Lógica en Kotlin puro: API, análisis de mazo e historial, rastreador del rival + pruebas
+app/    App Android (Jetpack Compose) + burbuja flotante + lectura de pantalla
+.github/workflows/android.yml   Prueba, compila y publica el APK en cada cambio
+```
 
 ## Aviso
 
