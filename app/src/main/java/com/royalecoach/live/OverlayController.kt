@@ -6,6 +6,8 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -63,6 +65,21 @@ class OverlayController(
     private val seenGrid = GridLayout(context)
     private val picker = ScrollView(context)
 
+    // Aviso del río: franja en medio del campo, no recibe toques (no estorba al jugar).
+    private val riverView = TextView(context)
+    private val riverParams = WindowManager.LayoutParams(
+        WRAP_CONTENT, WRAP_CONTENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+        PixelFormat.TRANSLUCENT,
+    ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
+    private val riverHandler = Handler(Looper.getMainLooper())
+    private val hideRiver = Runnable { riverView.visibility = View.GONE; refreshRiver() }
+    private var riverAttached = false
+    private var lastSeq = 0
+    /** Altura del río como fracción de la pantalla (Clash Royale en vertical). */
+    var riverPosition = 0.47f
+
     private var expanded = true
     private var lastDeck: List<String> = emptyList()
     private var attached = false
@@ -77,6 +94,20 @@ class OverlayController(
     }
 
     init {
+        riverView.apply {
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            maxLines = 4
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            maxWidth = (context.resources.displayMetrics.widthPixels * 0.8f).toInt()
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(Color.argb(215, 20, 16, 34))
+                setStroke(dp(2), ORANGE)
+            }
+            visibility = View.GONE
+        }
         buildBubble()
         buildPanel()
         root.addView(bubble)
@@ -88,18 +119,42 @@ class OverlayController(
         if (attached) return
         wm.addView(root, params)
         attached = true
+        wm.addView(riverView, riverParams)
+        riverAttached = true
     }
 
     fun remove() {
         if (!attached) return
         runCatching { wm.removeView(root) }
         attached = false
+        riverHandler.removeCallbacks(hideRiver)
+        if (riverAttached) runCatching { wm.removeView(riverView) }
+        riverAttached = false
+    }
+
+    /** Muestra en el río cómo responder a la carta que acaba de jugar el rival. */
+    private fun showRiver(s: LiveSnapshot) {
+        val card = s.lastPlayed ?: return
+        val cost = s.lastPlayedCost?.let { " ($it)" } ?: ""
+        riverView.text = "⚔ Rival: $card$cost\n${s.lastPlayedTip.orEmpty()}"
+        riverView.visibility = View.VISIBLE
+        refreshRiver()
+        riverHandler.removeCallbacks(hideRiver)
+        riverHandler.postDelayed(hideRiver, 5_000)
+    }
+
+    private fun refreshRiver() {
+        if (!riverAttached) return
+        val height = wm.currentWindowMetrics.bounds.height()
+        riverParams.y = (height * riverPosition).toInt() - dp(40)
+        runCatching { wm.updateViewLayout(riverView, riverParams) }
     }
 
     fun update(s: LiveSnapshot) {
         val e = String.format(Locale.US, "%.1f", s.elixir)
         bubble.text = String.format(Locale.US, "%.0f", s.elixir)
-        elixirText.text = "Elixir rival ≈ $e"
+        elixirText.text = "Elixir rival ≈ $e" +
+            (s.opponentAverage?.let { "   ·   mazo ${String.format(Locale.US, "%.1f", it)}" } ?: "")
         elixirBar.progress = (s.elixir * 10).toInt()
         clockText.text = s.timerText ?: formatClock(s.clock)
         phaseText.text = s.phase + if (s.capturing) " · leyendo pantalla" else " · modo manual"
@@ -108,6 +163,10 @@ class OverlayController(
         nextText.text = s.next?.let { "Siguiente: $it" } ?: "Cartas vistas: ${s.knownDeck.size}/8"
         tipsText.text = s.tips.take(2).joinToString("\n") { "• $it" }
         tipsText.visibility = if (s.tips.isEmpty()) View.GONE else View.VISIBLE
+        if (s.playSeq != lastSeq) {
+            lastSeq = s.playSeq
+            if (s.lastPlayed != null) showRiver(s)
+        }
         if (s.knownDeck != lastDeck) {
             lastDeck = s.knownDeck
             rebuildSeenGrid()

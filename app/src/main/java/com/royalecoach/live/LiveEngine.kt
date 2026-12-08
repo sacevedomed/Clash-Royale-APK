@@ -24,6 +24,14 @@ data class LiveSnapshot(
     val timerText: String? = null,
     val framesAnalyzed: Int = 0,
     val calibrationSaved: Int = 0,
+    /** Elixir medio de las cartas del rival vistas. */
+    val opponentAverage: Double? = null,
+    /** Última carta del rival y cómo responderle (se muestra en el río). */
+    val lastPlayed: String? = null,
+    val lastPlayedCost: Int? = null,
+    val lastPlayedTip: String? = null,
+    /** Cambia cada vez que se registra una carta, para mostrar el aviso del río. */
+    val playSeq: Int = 0,
 )
 
 /**
@@ -50,6 +58,9 @@ object LiveEngine {
     private var timerText: String? = null
     private var frames = 0
     private var calibrationSaved = 0
+    private var lastPlayed: String? = null
+    private var lastPlayedTip: String? = null
+    private var playSeq = 0
 
     @Synchronized
     fun start(withCapture: Boolean) {
@@ -87,13 +98,21 @@ object LiveEngine {
 
     @Synchronized
     fun recordCard(name: String) {
+        val before = tracker.plays.size
         tracker.record(name, costs[name] ?: CardKnowledge.cost(name), elapsedNow())
+        if (tracker.plays.size > before) {
+            lastPlayed = name
+            lastPlayedTip = tracker.responseTo(name, myDeck)
+            playSeq++
+        }
         publish()
     }
 
     @Synchronized
     fun undo() {
         tracker.undoLast()
+        lastPlayed = null
+        lastPlayedTip = null
         publish()
     }
 
@@ -130,6 +149,8 @@ object LiveEngine {
         overtime = false
         lastRemaining = null
         timerText = null
+        lastPlayed = null
+        lastPlayedTip = null
     }
 
     /** Segundos de partida: según el último reloj leído, o desde "Nueva partida". */
@@ -156,6 +177,11 @@ object LiveEngine {
             timerText = timerText,
             framesAnalyzed = frames,
             calibrationSaved = calibrationSaved,
+            opponentAverage = t.knownAverageElixir,
+            lastPlayed = lastPlayed,
+            lastPlayedCost = lastPlayed?.let { n -> t.plays.lastOrNull { it.card == n }?.cost },
+            lastPlayedTip = lastPlayedTip,
+            playSeq = playSeq,
         )
     }
 }

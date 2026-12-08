@@ -146,6 +146,16 @@ class TrackerTests {
     }
 
     @Test
+    fun responseAndAverage() {
+        val t = OpponentTracker()
+        t.record("Hog Rider", t = 10.0)
+        t.record("The Log", t = 14.0)
+        assertEquals(3.0, t.knownAverageElixir!!, 0.001)
+        val tip = t.responseTo("Hog Rider", listOf("Cannon", "Musketeer", "Skeletons", "Fireball"))
+        assertTrue(tip.startsWith("Defiende con Cannon (3) y ganas 1 de elixir."), tip)
+    }
+
+    @Test
     fun matchClock() {
         assertEquals(154, MatchClock.remainingSeconds("2:34"))
         assertEquals(154, MatchClock.remainingSeconds("Tiempo restante 2:34"))

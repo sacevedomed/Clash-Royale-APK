@@ -173,6 +173,32 @@ class OpponentTracker(val schedule: ElixirSchedule = ElixirSchedule.STANDARD) {
         return tips
     }
 
+    /** Elixir medio de las cartas del rival vistas hasta ahora (null si aún no hay). */
+    val knownAverageElixir: Double?
+        get() {
+            val costs = _knownDeck.mapNotNull { name -> _plays.lastOrNull { it.card == name }?.cost?.takeIf { it > 0 } }
+            return if (costs.isEmpty()) null else costs.average()
+        }
+
+    /**
+     * Consejo corto para responder a la carta que el rival acaba de jugar
+     * (se muestra en el río, en medio del campo).
+     */
+    fun responseTo(card: String, myDeck: List<String>): String {
+        val mine = myDeck.map { it to CardKnowledge.roles(it) }
+        val defense = defenseFor(card, mine)
+        val cost = _plays.lastOrNull { it.card == card }?.cost ?: CardKnowledge.cost(card)
+        val parts = mutableListOf<String>()
+        if (defense != null) {
+            val myCost = CardKnowledge.cost(defense)
+            parts += if (myCost != null && cost != null && myCost < cost)
+                "Defiende con $defense ($myCost) y ganas ${cost - myCost} de elixir."
+            else "Defiende con $defense."
+        }
+        parts += BattleLogAnalyzer.counterAdvice(card)
+        return parts.joinToString(" ")
+    }
+
     private fun defenseFor(threat: String, mine: List<Pair<String, Set<CardRole>>>): String? {
         val roles = CardKnowledge.roles(threat)
         val wanted = when {
