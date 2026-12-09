@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.royalecoach.ui.DecksScreen
 import com.royalecoach.ui.LiveScreen
 import com.royalecoach.ui.PostMatchScreen
 import com.royalecoach.ui.PreMatchScreen
@@ -57,6 +59,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     BEFORE("Antes", Icons.Filled.Home),
+    DECKS("Mazos", Icons.Filled.ThumbUp),
     DURING("Durante", Icons.Filled.PlayArrow),
     AFTER("Después", Icons.Filled.Star),
     SETTINGS("Ajustes", Icons.Filled.Settings),
@@ -84,6 +87,7 @@ private fun RoyaleCoachApp(vm: MainViewModel) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (Tab.entries[tab]) {
                 Tab.BEFORE -> PreMatchScreen(ui, onRefresh = vm::refresh)
+                Tab.DECKS -> DecksScreen(ui, onAnalyze = vm::analyzeMeta)
                 Tab.DURING -> LiveScreen(vm)
                 Tab.AFTER -> PostMatchScreen(ui, onRefresh = vm::refresh)
                 Tab.SETTINGS -> SettingsScreen(vm, ui)

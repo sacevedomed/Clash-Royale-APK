@@ -136,3 +136,16 @@ fun Stat(title: String, value: String, color: Color = Color.Unspecified, modifie
         Text(title, fontSize = 11.sp, color = Color.Gray)
     }
 }
+
+/** Como [DeckGrid] pero con el nivel máximo de referencia del jugador (para mostrar sus niveles). */
+@Composable
+fun DeckGridWithTop(cards: List<GameCard>, topMaxLevel: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        cards.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { CardTile(it, topMaxLevel, true, Modifier.weight(1f)) }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}

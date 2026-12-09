@@ -199,3 +199,52 @@ class BattleLogAnalyzerTests {
         assertFalse(report.threats.any { it.name == "Ice Golem" }) // también aparece en victorias
     }
 }
+
+class MetaAnalyzerTests {
+    private val hog = listOf("Hog Rider", "Musketeer", "Ice Golem", "Ice Spirit", "Skeletons", "Cannon", "Fireball", "The Log")
+    private val bait = listOf("Goblin Barrel", "Princess", "Goblin Gang", "Knight", "Inferno Tower", "Rocket", "Ice Spirit", "The Log")
+
+    private fun battle(time: String, a: String, aDeck: List<String>, b: String, bDeck: List<String>, aWins: Boolean) = Battle(
+        type = "PvP", battleTime = time,
+        team = listOf(Participant(tag = a, crowns = if (aWins) 1 else 0, startingTrophies = 5000, cards = aDeck.map { Card(it) })),
+        opponent = listOf(Participant(tag = b, crowns = if (aWins) 0 else 1, startingTrophies = 5050, cards = bDeck.map { Card(it) })),
+    )
+
+    @Test
+    fun countsBothSidesAndDeduplicates() {
+        val b1 = battle("20261209T100000.000Z", "#A", hog, "#B", bait, aWins = true)
+        // La misma partida vista desde el historial del rival
+        val b1Mirror = battle("20261209T100000.000Z", "#B", bait, "#A", hog, aWins = false)
+        val b2 = battle("20261209T110000.000Z", "#C", hog, "#D", bait, aWins = true)
+        val b3 = battle("20261209T120000.000Z", "#E", bait, "#F", hog, aWins = true)
+        val report = MetaAnalyzer.analyze(listOf(b1, b1Mirror, b2, b3), aroundTrophies = 5000)
+        assertEquals(3, report.battlesAnalyzed)
+        val hogStat = report.decks.first { it.cards == hog.sorted() }
+        assertEquals(3, hogStat.uses)
+        assertEquals(2, hogStat.wins)
+        assertEquals(hog.sorted(), report.decks.first().cards) // mejor % de victoria primero
+    }
+
+    @Test
+    fun filtersByTrophies() {
+        val far = battle("20261209T100000.000Z", "#A", hog, "#B", bait, aWins = true)
+        assertEquals(0, MetaAnalyzer.analyze(listOf(far), aroundTrophies = 1000).battlesAnalyzed)
+    }
+
+    @Test
+    fun recommendsBuildableFirst() {
+        val owned = hog.map { Card(it, level = 14, maxLevel = 16) }
+        val recs = MetaAnalyzer.recommend(listOf("Bait" to bait, "Hog" to hog), emptyMap(), owned)
+        assertEquals("Hog", recs.first().name)
+        assertTrue(recs.first().buildable)
+        assertTrue("Goblin Barrel" in recs.last().missing)
+    }
+
+    @Test
+    fun copyLink() {
+        val catalog = hog.mapIndexed { i, n -> Card(n, 26000000 + i) }
+        val link = MetaAnalyzer.copyDeckLink(hog, catalog)!!
+        assertTrue(link.endsWith("deck=26000000;26000001;26000002;26000003;26000004;26000005;26000006;26000007"))
+        assertNull(MetaAnalyzer.copyDeckLink(bait, catalog))
+    }
+}
